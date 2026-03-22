@@ -45,6 +45,7 @@ let isMoving = false;  // true while tween is in progress
 let facing = 'down';   // 'up' | 'down' | 'left' | 'right'
 
 // ─── Phaser Config ───────────────────────────────────────────────────────────
+// Requires Phaser loaded globally via CDN <script> in index.html before this file.
 const config = {
   type: Phaser.AUTO,
   width: 800,
