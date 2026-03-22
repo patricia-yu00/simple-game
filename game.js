@@ -41,8 +41,8 @@ const MAP = [
 let player;            // Phaser Rectangle game object
 let playerTileX = 10; // starting column (on the path)
 let playerTileY = 7;  // starting row
-let isMoving = false;  // true while tween is in progress
-let facing = 'down';   // 'up' | 'down' | 'left' | 'right'
+let isMoving = false;  // true while tween is in progress — used by tryMove() in Task 6
+let facing = 'down';   // 'up' | 'down' | 'left' | 'right' — used by tryMove() in Task 6
 
 // ─── Phaser Config ───────────────────────────────────────────────────────────
 // Requires Phaser loaded globally via CDN <script> in index.html before this file.
@@ -93,4 +93,4 @@ function create() {
   player = this.add.rectangle(px, py, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0xe63946);
   player.setDepth(1);
 }
-function update() {}
+function update(time, delta) {}
