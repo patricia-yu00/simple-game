@@ -99,5 +99,77 @@ function create() {
   this.cameras.main.setBounds(0, 0, worldW, worldH);
   this.cameras.main.startFollow(player, true, 1, 1);
   this.cameras.main.setZoom(1);
+
+  // Input
+  this.cursors = this.input.keyboard.createCursorKeys();
+  this._moveTimer = 0;
+  this._moveDelay = 170;  // ms before held key repeats
+  this._moveRepeat = 100; // ms between repeats while held
+  this._heldFrames = 0;
 }
-function update(time, delta) {}
+
+// ─── Movement ────────────────────────────────────────────────────────────────
+function tryMove(scene, dx, dy, dir) {
+  const nextCol = playerTileX + dx;
+  const nextRow = playerTileY + dy;
+
+  // Boundary check
+  if (nextCol < 0 || nextCol >= MAP_COLS || nextRow < 0 || nextRow >= MAP_ROWS) return;
+
+  const tileType = MAP[nextRow][nextCol];
+
+  // Collision: trees block movement
+  if (tileType === TREE) return;
+
+  // Commit move
+  facing = dir;
+  playerTileX = nextCol;
+  playerTileY = nextRow;
+  isMoving = true;
+
+  const targetX = playerTileX * TILE_SIZE + TILE_SIZE / 2;
+  const targetY = playerTileY * TILE_SIZE + TILE_SIZE / 2;
+
+  scene.tweens.add({
+    targets: player,
+    x: targetX,
+    y: targetY,
+    duration: 150,
+    ease: 'Linear',
+    onComplete: () => {
+      isMoving = false;
+      // Tall grass encounter check
+      if (tileType === TALL_GRASS) {
+        console.log('encounter check');
+      }
+    },
+  });
+}
+
+function update(time, delta) {
+  if (isMoving) return; // wait for tween to finish
+
+  const c = this.cursors;
+  const anyDown = c.up.isDown || c.down.isDown || c.left.isDown || c.right.isDown;
+
+  if (!anyDown) {
+    this._heldFrames = 0;
+    this._moveTimer = 0;
+    return;
+  }
+
+  this._moveTimer += delta;
+
+  const threshold = this._heldFrames === 0
+    ? this._moveDelay    // first press: small initial delay
+    : this._moveRepeat;  // held: faster repeat
+
+  if (this._moveTimer < threshold) return;
+  this._moveTimer = 0;
+  this._heldFrames++;
+
+  if      (c.up.isDown)    tryMove(this, 0, -1, 'up');
+  else if (c.down.isDown)  tryMove(this, 0,  1, 'down');
+  else if (c.left.isDown)  tryMove(this, -1, 0, 'left');
+  else if (c.right.isDown) tryMove(this,  1, 0, 'right');
+}
