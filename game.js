@@ -86,5 +86,11 @@ function create() {
   for (let col = 0; col <= MAP_COLS; col++) {
     gfx.lineBetween(col * TILE_SIZE, 0, col * TILE_SIZE, MAP_ROWS * TILE_SIZE);
   }
+
+  // Player: a colored rectangle (swap for sprite sheet later)
+  const px = playerTileX * TILE_SIZE + TILE_SIZE / 2;
+  const py = playerTileY * TILE_SIZE + TILE_SIZE / 2;
+  player = this.add.rectangle(px, py, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0xe63946);
+  player.setDepth(1);
 }
 function update() {}
