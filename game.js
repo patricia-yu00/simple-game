@@ -62,5 +62,28 @@ const config = {
 const game = new Phaser.Game(config);
 
 function preload() {}
-function create() {}
+function create() {
+  // Draw each tile as a colored rectangle using Phaser Graphics
+  const gfx = this.add.graphics();
+
+  for (let row = 0; row < MAP_ROWS; row++) {
+    for (let col = 0; col < MAP_COLS; col++) {
+      const tileType = MAP[row][col];
+      const color = TILE_COLORS[tileType];
+      const x = col * TILE_SIZE;
+      const y = row * TILE_SIZE;
+      gfx.fillStyle(color, 1);
+      gfx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    }
+  }
+
+  // Draw subtle grid lines so tiles are visually distinct
+  gfx.lineStyle(1, 0x000000, 0.15);
+  for (let row = 0; row <= MAP_ROWS; row++) {
+    gfx.lineBetween(0, row * TILE_SIZE, MAP_COLS * TILE_SIZE, row * TILE_SIZE);
+  }
+  for (let col = 0; col <= MAP_COLS; col++) {
+    gfx.lineBetween(col * TILE_SIZE, 0, col * TILE_SIZE, MAP_ROWS * TILE_SIZE);
+  }
+}
 function update() {}
