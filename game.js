@@ -70,6 +70,7 @@ function create() {
     for (let col = 0; col < MAP_COLS; col++) {
       const tileType = MAP[row][col];
       const color = TILE_COLORS[tileType];
+      if (color === undefined) throw new Error(`Unknown tile type ${tileType} at [${row}][${col}]`);
       const x = col * TILE_SIZE;
       const y = row * TILE_SIZE;
       gfx.fillStyle(color, 1);
