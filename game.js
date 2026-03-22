@@ -92,5 +92,12 @@ function create() {
   const py = playerTileY * TILE_SIZE + TILE_SIZE / 2;
   player = this.add.rectangle(px, py, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0xe63946);
   player.setDepth(1);
+
+  // Camera
+  const worldW = MAP_COLS * TILE_SIZE; // 960
+  const worldH = MAP_ROWS * TILE_SIZE; // 720
+  this.cameras.main.setBounds(0, 0, worldW, worldH);
+  this.cameras.main.startFollow(player, true, 1, 1);
+  this.cameras.main.setZoom(1);
 }
 function update(time, delta) {}
