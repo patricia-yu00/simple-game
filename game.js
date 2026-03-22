@@ -123,6 +123,9 @@ function tryMove(scene, dx, dy, dir) {
 
   // Commit move
   facing = dir;
+  // Visual direction hint via tint (placeholder until real sprite is added)
+  const tints = { up: 0xff6b6b, down: 0xe63946, left: 0xc0392b, right: 0xff8a80 };
+  player.setFillStyle(tints[dir]);
   playerTileX = nextCol;
   playerTileY = nextRow;
   isMoving = true;
