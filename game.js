@@ -75,6 +75,17 @@ function create() {
       const y = row * TILE_SIZE;
       gfx.fillStyle(color, 1);
       gfx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+      if (tileType === TREE) {
+        gfx.fillStyle(0x0d3d0d, 1);
+        gfx.fillRect(x + 8, y + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+      }
+      if (tileType === TALL_GRASS) {
+        // small darker blades hint
+        gfx.fillStyle(0x1fa83a, 0.6);
+        gfx.fillRect(x + 6,  y + 16, 6, 20);
+        gfx.fillRect(x + 18, y + 10, 6, 26);
+        gfx.fillRect(x + 30, y + 14, 6, 22);
+      }
     }
   }
 
