@@ -8,6 +8,8 @@ const GRASS      = 0;
 const TALL_GRASS = 1;
 const TREE       = 2;
 const PATH       = 3;
+const BOARD = 4;  // notice board — adjacent interact opens modal
+const NOOK  = 5;  // hidden walkable tile where feather sits
 
 // Tile colors (used to draw tiles as colored rectangles)
 const TILE_COLORS = {
@@ -15,7 +17,18 @@ const TILE_COLORS = {
   [TALL_GRASS]: 0x2db84b,
   [TREE]:       0x1a5c1a,
   [PATH]:       0xc9a96e,
+  [BOARD]:      0xa0785a,  // warm brown post
+  [NOOK]:       0x4a8c3f,  // same as grass — looks ordinary
 };
+
+// ─── World State ─────────────────────────────────────────────────────────────
+const state = {
+  featherFound:    false,  // true once player collects the feather
+  featherReturned: false,  // true once NPC dialogue has been triggered with feather
+};
+
+// Extensibility hook — future events (new NPCs, seasons, etc.) register here
+const EVENTS = [];
 
 // ─── Map Data ────────────────────────────────────────────────────────────────
 // 20 columns × 15 rows. 2 = tree (blocks), 1 = tall grass, 3 = path, 0 = grass
@@ -23,11 +36,11 @@ const MAP = [
   [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
   [2,0,0,0,0,0,1,1,0,0,0,0,0,0,0,1,1,0,0,2],
   [2,0,0,0,0,0,1,1,0,0,0,0,0,0,0,1,1,0,0,2],
-  [2,0,0,2,2,0,0,0,0,3,3,3,0,0,0,0,0,0,0,2],
+  [2,0,0,2,2,0,0,0,0,3,3,3,0,0,0,0,0,5,0,2],
   [2,0,0,2,2,0,0,0,0,3,3,3,0,0,0,0,0,0,0,2],
   [2,0,0,0,0,0,0,0,0,3,3,3,0,0,0,2,2,0,0,2],
   [2,0,1,1,0,0,0,0,0,3,3,3,0,0,0,2,2,0,0,2],
-  [2,0,1,1,0,0,0,0,0,3,3,3,0,0,0,0,0,0,0,2],
+  [2,4,1,1,0,0,0,0,0,3,3,3,0,0,0,0,0,0,0,2],
   [2,0,0,0,0,0,0,0,0,3,3,3,0,0,0,0,1,1,0,2],
   [2,0,0,0,2,2,0,0,0,3,3,3,0,0,0,0,1,1,0,2],
   [2,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2],
