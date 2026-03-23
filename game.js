@@ -318,6 +318,7 @@ function update(time, delta) {
       const wp = NPC_WAYPOINTS[npcWaypointIndex];
       npcTileX = wp.col;
       npcTileY = wp.row;
+      this.tweens.killTweensOf(this._npc);
       this.tweens.add({
         targets: this._npc,
         x: npcTileX * TILE_SIZE + TILE_SIZE / 2,
@@ -329,4 +330,6 @@ function update(time, delta) {
   } else {
     npcMoveTimer = 0;
   }
+  // NOTE for dialogue: use this._npc.x / this._npc.y for speech bubble position
+  // (npcTileX/npcTileY update immediately on waypoint advance, before tween completes)
 }
