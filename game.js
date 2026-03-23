@@ -70,6 +70,7 @@ let playerTileY = 7;  // starting row
 let isMoving = false;  // true while tween is in progress — used by tryMove() in Task 6
 let facing = 'down';   // 'up' | 'down' | 'left' | 'right' — used by tryMove() in Task 6
 let boardOpen = false;  // true while the notice board modal is showing
+let dialogueOpen = false;  // true while NPC speech bubble is showing
 
 // ─── Phaser Config ───────────────────────────────────────────────────────────
 // Requires Phaser loaded globally via CDN <script> in index.html before this file.
@@ -189,6 +190,21 @@ function create() {
   // Fix modal to camera so it doesn't scroll with the world
   this._boardModal.setScrollFactor(0);
 
+  // ── NPC speech bubble (hidden until triggered) ────────────────────────────────
+  this._bubble = this.add.container(0, 0).setDepth(10).setVisible(false);
+
+  const bubbleBg = this.add.rectangle(0, 0, 220, 60, 0xfdf6e3, 1);
+  bubbleBg.setStrokeStyle(2, 0x8b6f47);
+  this._bubbleText = this.add.text(0, 0, '', {
+    fontFamily: 'monospace',
+    fontSize: '11px',
+    color: '#3d2b1f',
+    wordWrap: { width: 200 },
+    align: 'center',
+  });
+  this._bubbleText.setOrigin(0.5, 0.5);
+  this._bubble.add([bubbleBg, this._bubbleText]);
+
   // Input
   this.cursors = this.input.keyboard.createCursorKeys();
   this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
@@ -253,15 +269,49 @@ function closeBoard(scene) {
   scene._boardModal.setVisible(false);
 }
 
+function openDialogue(scene) {
+  dialogueOpen = true;
+  const line = state.featherFound && !state.featherReturned
+    ? '"Oh! You found it.\nI left that there years ago."'
+    : state.featherReturned
+      ? '"It\'s a good day for a walk, isn\'t it?"'
+      : '"Beautiful day, isn\'t it?"';
+
+  if (state.featherFound && !state.featherReturned) {
+    state.featherReturned = true;
+  }
+
+  scene._bubbleText.setText(line);
+  // Position bubble above NPC using live visual position (not tile coords)
+  scene._bubble.setPosition(scene._npc.x, scene._npc.y - 50);
+  scene._bubble.setVisible(true);
+}
+
+function closeDialogue(scene) {
+  dialogueOpen = false;
+  scene._bubble.setVisible(false);
+}
+
 function update(time, delta) {
-  // Notice board: Space closes modal if open
+  // Modal / dialogue: Space dismisses whichever is open
+  if (dialogueOpen) {
+    if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) closeDialogue(this);
+    return;
+  }
   if (boardOpen) {
     if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) closeBoard(this);
     return;  // swallow all other input while modal is open
   }
 
-  // Notice board: Space opens modal if player is adjacent to BOARD tile
   if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+    // NPC dialogue takes priority over board if player is adjacent to NPC
+    const nearNpc = Math.abs(playerTileX - npcTileX) <= 1 &&
+                    Math.abs(playerTileY - npcTileY) <= 1;
+    if (nearNpc) {
+      openDialogue(this);
+      return;
+    }
+    // Otherwise check for adjacent BOARD tile
     const dirs = [{dx:0,dy:-1},{dx:0,dy:1},{dx:-1,dy:0},{dx:1,dy:0}];
     for (const {dx, dy} of dirs) {
       const nx = playerTileX + dx, ny = playerTileY + dy;
@@ -319,6 +369,7 @@ function update(time, delta) {
       npcTileX = wp.col;
       npcTileY = wp.row;
       this.tweens.killTweensOf(this._npc);
+      if (dialogueOpen) closeDialogue(this);
       this.tweens.add({
         targets: this._npc,
         x: npcTileX * TILE_SIZE + TILE_SIZE / 2,
