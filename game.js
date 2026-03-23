@@ -126,6 +126,15 @@ function create() {
     gfx.lineBetween(col * TILE_SIZE, 0, col * TILE_SIZE, MAP_ROWS * TILE_SIZE);
   }
 
+  // Small exclamation above board tile so player notices it
+  const bx = 1 * TILE_SIZE + TILE_SIZE / 2;
+  const by = 7 * TILE_SIZE - 8;
+  this.add.text(bx, by, '!', {
+    fontFamily: 'monospace',
+    fontSize: '16px',
+    color: '#f5e642',
+  }).setOrigin(0.5, 1).setDepth(2);
+
   // Player: a colored rectangle (swap for sprite sheet later)
   const px = playerTileX * TILE_SIZE + TILE_SIZE / 2;
   const py = playerTileY * TILE_SIZE + TILE_SIZE / 2;
@@ -327,6 +336,7 @@ function update(time, delta) {
     state.featherFound = true;
     this._feather.setVisible(false);
     this.tweens.killTweensOf(this._feather);
+    this.cameras.main.flash(200, 255, 230, 150, false);
     console.log('feather collected');
   }
 
@@ -380,6 +390,7 @@ function update(time, delta) {
     }
   } else {
     npcMoveTimer = 0;
+    this._npc.setFillStyle(0x7bbfdf);
   }
   // NOTE for dialogue: use this._npc.x / this._npc.y for speech bubble position
   // (npcTileX/npcTileY update immediately on waypoint advance, before tween completes)
