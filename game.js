@@ -30,6 +30,19 @@ const state = {
 // Extensibility hook — future events (new NPCs, seasons, etc.) register here
 const EVENTS = [];
 
+// ─── NPC ──────────────────────────────────────────────────────────────────────
+const NPC_WAYPOINTS = [
+  { col: 5, row: 5 },
+  { col: 8, row: 5 },
+  { col: 8, row: 9 },
+  { col: 5, row: 9 },
+];
+let npcWaypointIndex = 0;
+let npcTileX = NPC_WAYPOINTS[0].col;
+let npcTileY = NPC_WAYPOINTS[0].row;
+let npcMoveTimer = 0;
+const NPC_MOVE_INTERVAL = 600; // ms between NPC steps
+
 // ─── Map Data ────────────────────────────────────────────────────────────────
 // 20 columns × 15 rows. 0=grass, 1=tall grass, 2=tree (blocks), 3=path, 4=board, 5=nook
 const MAP = [
@@ -133,6 +146,12 @@ function create() {
     repeat: -1,
     ease: 'Sine.easeInOut',
   });
+
+  // ── Wandering NPC (placeholder rectangle, swap for sprite later) ─────────────
+  const npcStartX = npcTileX * TILE_SIZE + TILE_SIZE / 2;
+  const npcStartY = npcTileY * TILE_SIZE + TILE_SIZE / 2;
+  this._npc = this.add.rectangle(npcStartX, npcStartY, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0x5ba4cf);
+  this._npc.setDepth(1);
 
   // Camera
   const worldW = MAP_COLS * TILE_SIZE; // 960
@@ -286,4 +305,28 @@ function update(time, delta) {
   else if (c.down.isDown)  tryMove(this, 0,  1, 'down');
   else if (c.left.isDown)  tryMove(this, -1, 0, 'left');
   else if (c.right.isDown) tryMove(this,  1, 0, 'right');
+
+  // ── NPC movement ─────────────────────────────────────────────────────────────
+  const playerNearNpc = Math.abs(playerTileX - npcTileX) <= 1 &&
+                        Math.abs(playerTileY - npcTileY) <= 1;
+  if (!playerNearNpc) {
+    this._npc.setFillStyle(0x5ba4cf);
+    npcMoveTimer += delta;
+    if (npcMoveTimer >= NPC_MOVE_INTERVAL) {
+      npcMoveTimer = 0;
+      npcWaypointIndex = (npcWaypointIndex + 1) % NPC_WAYPOINTS.length;
+      const wp = NPC_WAYPOINTS[npcWaypointIndex];
+      npcTileX = wp.col;
+      npcTileY = wp.row;
+      this.tweens.add({
+        targets: this._npc,
+        x: npcTileX * TILE_SIZE + TILE_SIZE / 2,
+        y: npcTileY * TILE_SIZE + TILE_SIZE / 2,
+        duration: 400,
+        ease: 'Linear',
+      });
+    }
+  } else {
+    npcMoveTimer = 0;
+  }
 }
