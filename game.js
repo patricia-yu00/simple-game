@@ -337,7 +337,6 @@ function update(time, delta) {
     this._feather.setVisible(false);
     this.tweens.killTweensOf(this._feather);
     this.cameras.main.flash(200, 255, 230, 150, false);
-    console.log('feather collected');
   }
 
   if (isMoving) return; // wait for tween to finish
