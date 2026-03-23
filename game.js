@@ -31,7 +31,7 @@ const state = {
 const EVENTS = [];
 
 // ─── Map Data ────────────────────────────────────────────────────────────────
-// 20 columns × 15 rows. 2 = tree (blocks), 1 = tall grass, 3 = path, 0 = grass
+// 20 columns × 15 rows. 0=grass, 1=tall grass, 2=tree (blocks), 3=path, 4=board, 5=nook
 const MAP = [
   [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
   [2,0,0,0,0,0,1,1,0,0,0,0,0,0,0,1,1,0,0,2],
@@ -56,6 +56,7 @@ let playerTileX = 10; // starting column (on the path)
 let playerTileY = 7;  // starting row
 let isMoving = false;  // true while tween is in progress — used by tryMove() in Task 6
 let facing = 'down';   // 'up' | 'down' | 'left' | 'right' — used by tryMove() in Task 6
+let boardOpen = false;  // true while the notice board modal is showing
 
 // ─── Phaser Config ───────────────────────────────────────────────────────────
 // Requires Phaser loaded globally via CDN <script> in index.html before this file.
@@ -124,8 +125,38 @@ function create() {
   this.cameras.main.startFollow(player, true, 1, 1);
   this.cameras.main.setZoom(1);
 
+  // ── Notice board modal (hidden until triggered) ──────────────────────────────
+  this._boardModal = this.add.container(0, 0).setDepth(10).setVisible(false);
+
+  // Dark semi-transparent backdrop
+  const backdrop = this.add.rectangle(400, 300, 340, 140, 0x1a0e00, 0.88);
+  backdrop.setStrokeStyle(3, 0xc9a96e);
+
+  // Two lines of text — content swapped at open time
+  this._boardText = this.add.text(400, 285, '', {
+    fontFamily: 'monospace',
+    fontSize: '13px',
+    color: '#f5e6c8',
+    wordWrap: { width: 300 },
+    align: 'center',
+  });
+  this._boardText.setOrigin(0.5, 0.5);
+
+  const hint = this.add.text(400, 340, '[ SPACE to close ]', {
+    fontFamily: 'monospace',
+    fontSize: '10px',
+    color: '#a08060',
+  });
+  hint.setOrigin(0.5, 0.5);
+
+  this._boardModal.add([backdrop, this._boardText, hint]);
+
+  // Fix modal to camera so it doesn't scroll with the world
+  this._boardModal.setScrollFactor(0);
+
   // Input
   this.cursors = this.input.keyboard.createCursorKeys();
+  this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
   this._moveTimer = 0;
   this._moveDelay = 170;  // ms before held key repeats
   this._moveRepeat = 100; // ms between repeats while held
@@ -173,7 +204,39 @@ function tryMove(scene, dx, dy, dir) {
   });
 }
 
+function openBoard(scene) {
+  boardOpen = true;
+  const msg = state.featherReturned
+    ? '"Hope the meadow treats you well."\n\n— A friend'
+    : '"Left something for you by the old tree —\nsorry I couldn\'t stay.\n\n— A friend"';
+  scene._boardText.setText(msg);
+  scene._boardModal.setVisible(true);
+}
+
+function closeBoard(scene) {
+  boardOpen = false;
+  scene._boardModal.setVisible(false);
+}
+
 function update(time, delta) {
+  // Notice board: Space closes modal if open
+  if (boardOpen) {
+    if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) closeBoard(this);
+    return;  // swallow all other input while modal is open
+  }
+
+  // Notice board: Space opens modal if player is adjacent to BOARD tile
+  if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+    const dirs = [{dx:0,dy:-1},{dx:0,dy:1},{dx:-1,dy:0},{dx:1,dy:0}];
+    for (const {dx, dy} of dirs) {
+      const nx = playerTileX + dx, ny = playerTileY + dy;
+      if (nx >= 0 && nx < MAP_COLS && ny >= 0 && ny < MAP_ROWS && MAP[ny][nx] === BOARD) {
+        openBoard(this);
+        return;
+      }
+    }
+  }
+
   if (isMoving) return; // wait for tween to finish
 
   const c = this.cursors;
