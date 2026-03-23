@@ -118,6 +118,22 @@ function create() {
   player = this.add.rectangle(px, py, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0xe63946);
   player.setDepth(1);
 
+  // ── Glowing feather (placeholder rectangle, swap for sprite later) ────────────
+  const featherX = 17 * TILE_SIZE + TILE_SIZE / 2;  // col 17, row 3
+  const featherY = 3  * TILE_SIZE + TILE_SIZE / 2;
+  this._feather = this.add.rectangle(featherX, featherY, 14, 20, 0xf5e642);
+  this._feather.setDepth(1);
+
+  // Pulse tween: alpha oscillates to give a glowing effect
+  this.tweens.add({
+    targets: this._feather,
+    alpha: { from: 0.4, to: 1 },
+    duration: 800,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.easeInOut',
+  });
+
   // Camera
   const worldW = MAP_COLS * TILE_SIZE; // 960
   const worldH = MAP_ROWS * TILE_SIZE; // 720
@@ -235,6 +251,14 @@ function update(time, delta) {
         return;
       }
     }
+  }
+
+  // Feather pickup: collect when player steps onto NOOK tile
+  if (!state.featherFound && MAP[playerTileY][playerTileX] === NOOK) {
+    state.featherFound = true;
+    this._feather.setVisible(false);
+    this.tweens.killTweensOf(this._feather);
+    console.log('feather collected');
   }
 
   if (isMoving) return; // wait for tween to finish
