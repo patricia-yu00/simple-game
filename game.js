@@ -3,6 +3,11 @@ const TILE_SIZE = 48;
 const MAP_COLS = 20;
 const MAP_ROWS = 15;
 
+// ─── Sprite Mode ──────────────────────────────────────────────────────────────
+// Flip to true once you've added all art assets to the assets/ folder.
+// See preload() for exact filenames and folder structure expected.
+const USE_SPRITES = false;
+
 // Tile type IDs
 const GRASS      = 0;
 const TALL_GRASS = 1;
@@ -89,41 +94,96 @@ const config = {
 
 const game = new Phaser.Game(config);
 
-function preload() {}
-function create() {
-  // Draw each tile as a colored rectangle using Phaser Graphics
-  const gfx = this.add.graphics();
+function preload() {
+  if (!USE_SPRITES) return;
 
-  for (let row = 0; row < MAP_ROWS; row++) {
-    for (let col = 0; col < MAP_COLS; col++) {
-      const tileType = MAP[row][col];
-      const color = TILE_COLORS[tileType];
-      if (color === undefined) throw new Error(`Unknown tile type ${tileType} at [${row}][${col}]`);
-      const x = col * TILE_SIZE;
-      const y = row * TILE_SIZE;
-      gfx.fillStyle(color, 1);
-      gfx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-      if (tileType === TREE) {
-        gfx.fillStyle(0x0d3d0d, 1);
-        gfx.fillRect(x + 8, y + 8, TILE_SIZE - 16, TILE_SIZE - 16);
-      }
-      if (tileType === TALL_GRASS) {
-        // small darker blades hint
-        gfx.fillStyle(0x1fa83a, 0.6);
-        gfx.fillRect(x + 6,  y + 16, 6, 20);
-        gfx.fillRect(x + 18, y + 10, 6, 26);
-        gfx.fillRect(x + 30, y + 14, 6, 22);
+  // ── Tiles (48×48px PNG, one file per tile type) ───────────────────────────
+  // Save each file to assets/tiles/<name>.png
+  this.load.image('tile-grass',      'assets/tiles/grass.png');
+  this.load.image('tile-tall-grass', 'assets/tiles/tall-grass.png');
+  this.load.image('tile-tree',       'assets/tiles/tree.png');
+  this.load.image('tile-path',       'assets/tiles/path.png');
+  this.load.image('tile-board',      'assets/tiles/board.png');
+  // tile-nook reuses tile-grass (the nook looks identical to grass on purpose)
+
+  // ── Player spritesheet (48×48px per frame, 3 columns × 4 rows = 144×192px) ─
+  // Row 0 (frames  0-2): walk DOWN
+  // Row 1 (frames  3-5): walk LEFT
+  // Row 2 (frames  6-8): walk RIGHT
+  // Row 3 (frames 9-11): walk UP
+  // Save to: assets/player.png
+  this.load.spritesheet('player', 'assets/player.png', {
+    frameWidth: 48, frameHeight: 48,
+  });
+
+  // ── NPC spritesheet (48×48px per frame, 2 columns × 4 rows = 96×192px) ────
+  // Row 0 (frames 0-1): walk DOWN
+  // Row 1 (frames 2-3): walk LEFT
+  // Row 2 (frames 4-5): walk RIGHT
+  // Row 3 (frames 6-7): walk UP
+  // Save to: assets/npc.png
+  this.load.spritesheet('npc', 'assets/npc.png', {
+    frameWidth: 48, frameHeight: 48,
+  });
+
+  // ── Feather (single PNG, ~14×20px) ────────────────────────────────────────
+  // Save to: assets/feather.png
+  this.load.image('feather', 'assets/feather.png');
+}
+function create() {
+  if (USE_SPRITES) {
+    // ── Sprite tiles: one image per tile ─────────────────────────────────────
+    const TILE_KEYS = {
+      [GRASS]:      'tile-grass',
+      [TALL_GRASS]: 'tile-tall-grass',
+      [TREE]:       'tile-tree',
+      [PATH]:       'tile-path',
+      [BOARD]:      'tile-board',
+      [NOOK]:       'tile-grass', // nook looks identical to grass
+    };
+    for (let row = 0; row < MAP_ROWS; row++) {
+      for (let col = 0; col < MAP_COLS; col++) {
+        const tileType = MAP[row][col];
+        const key = TILE_KEYS[tileType];
+        if (!key) throw new Error(`Unknown tile type ${tileType} at [${row}][${col}]`);
+        this.add.image(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, key).setDepth(0);
       }
     }
-  }
+  } else {
+    // ── Placeholder tiles: colored rectangles ────────────────────────────────
+    const gfx = this.add.graphics();
 
-  // Draw subtle grid lines so tiles are visually distinct
-  gfx.lineStyle(1, 0x000000, 0.15);
-  for (let row = 0; row <= MAP_ROWS; row++) {
-    gfx.lineBetween(0, row * TILE_SIZE, MAP_COLS * TILE_SIZE, row * TILE_SIZE);
-  }
-  for (let col = 0; col <= MAP_COLS; col++) {
-    gfx.lineBetween(col * TILE_SIZE, 0, col * TILE_SIZE, MAP_ROWS * TILE_SIZE);
+    for (let row = 0; row < MAP_ROWS; row++) {
+      for (let col = 0; col < MAP_COLS; col++) {
+        const tileType = MAP[row][col];
+        const color = TILE_COLORS[tileType];
+        if (color === undefined) throw new Error(`Unknown tile type ${tileType} at [${row}][${col}]`);
+        const x = col * TILE_SIZE;
+        const y = row * TILE_SIZE;
+        gfx.fillStyle(color, 1);
+        gfx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+        if (tileType === TREE) {
+          gfx.fillStyle(0x0d3d0d, 1);
+          gfx.fillRect(x + 8, y + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+        }
+        if (tileType === TALL_GRASS) {
+          // small darker blades hint
+          gfx.fillStyle(0x1fa83a, 0.6);
+          gfx.fillRect(x + 6,  y + 16, 6, 20);
+          gfx.fillRect(x + 18, y + 10, 6, 26);
+          gfx.fillRect(x + 30, y + 14, 6, 22);
+        }
+      }
+    }
+
+    // Draw subtle grid lines so tiles are visually distinct
+    gfx.lineStyle(1, 0x000000, 0.15);
+    for (let row = 0; row <= MAP_ROWS; row++) {
+      gfx.lineBetween(0, row * TILE_SIZE, MAP_COLS * TILE_SIZE, row * TILE_SIZE);
+    }
+    for (let col = 0; col <= MAP_COLS; col++) {
+      gfx.lineBetween(col * TILE_SIZE, 0, col * TILE_SIZE, MAP_ROWS * TILE_SIZE);
+    }
   }
 
   // Small exclamation above board tile so player notices it
@@ -135,16 +195,24 @@ function create() {
     color: '#f5e642',
   }).setOrigin(0.5, 1).setDepth(2);
 
-  // Player: a colored rectangle (swap for sprite sheet later)
+  // Player
   const px = playerTileX * TILE_SIZE + TILE_SIZE / 2;
   const py = playerTileY * TILE_SIZE + TILE_SIZE / 2;
-  player = this.add.rectangle(px, py, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0xe63946);
+  if (USE_SPRITES) {
+    player = this.add.sprite(px, py, 'player', 0);
+  } else {
+    player = this.add.rectangle(px, py, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0xe63946);
+  }
   player.setDepth(1);
 
-  // ── Glowing feather (placeholder rectangle, swap for sprite later) ────────────
+  // ── Feather ───────────────────────────────────────────────────────────────
   const featherX = 17 * TILE_SIZE + TILE_SIZE / 2;  // col 17, row 3
   const featherY = 3  * TILE_SIZE + TILE_SIZE / 2;
-  this._feather = this.add.rectangle(featherX, featherY, 14, 20, 0xf5e642);
+  if (USE_SPRITES) {
+    this._feather = this.add.image(featherX, featherY, 'feather');
+  } else {
+    this._feather = this.add.rectangle(featherX, featherY, 14, 20, 0xf5e642);
+  }
   this._feather.setDepth(1);
 
   // Pulse tween: alpha oscillates to give a glowing effect
@@ -157,11 +225,33 @@ function create() {
     ease: 'Sine.easeInOut',
   });
 
-  // ── Wandering NPC (placeholder rectangle, swap for sprite later) ─────────────
+  // ── Wandering NPC ─────────────────────────────────────────────────────────
   const npcStartX = npcTileX * TILE_SIZE + TILE_SIZE / 2;
   const npcStartY = npcTileY * TILE_SIZE + TILE_SIZE / 2;
-  this._npc = this.add.rectangle(npcStartX, npcStartY, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0x5ba4cf);
+  if (USE_SPRITES) {
+    this._npc = this.add.sprite(npcStartX, npcStartY, 'npc', 0);
+  } else {
+    this._npc = this.add.rectangle(npcStartX, npcStartY, TILE_SIZE * 0.6, TILE_SIZE * 0.75, 0x5ba4cf);
+  }
   this._npc.setDepth(1);
+
+  // ── Animations (only registered when USE_SPRITES is true) ─────────────────
+  if (USE_SPRITES) {
+    // Player — 3 walk frames per direction, 8fps
+    this.anims.create({ key: 'player-down',  frames: this.anims.generateFrameNumbers('player', { start: 0,  end: 2  }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'player-left',  frames: this.anims.generateFrameNumbers('player', { start: 3,  end: 5  }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'player-right', frames: this.anims.generateFrameNumbers('player', { start: 6,  end: 8  }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'player-up',    frames: this.anims.generateFrameNumbers('player', { start: 9,  end: 11 }), frameRate: 8, repeat: -1 });
+
+    // NPC — 2 walk frames per direction, 4fps (slower, more wandering feel)
+    this.anims.create({ key: 'npc-down',  frames: this.anims.generateFrameNumbers('npc', { start: 0, end: 1 }), frameRate: 4, repeat: -1 });
+    this.anims.create({ key: 'npc-left',  frames: this.anims.generateFrameNumbers('npc', { start: 2, end: 3 }), frameRate: 4, repeat: -1 });
+    this.anims.create({ key: 'npc-right', frames: this.anims.generateFrameNumbers('npc', { start: 4, end: 5 }), frameRate: 4, repeat: -1 });
+    this.anims.create({ key: 'npc-up',    frames: this.anims.generateFrameNumbers('npc', { start: 6, end: 7 }), frameRate: 4, repeat: -1 });
+
+    // NPC starts facing down (idle on first frame)
+    this._npc.anims.play('npc-down');
+  }
 
   // Camera
   const worldW = MAP_COLS * TILE_SIZE; // 960
@@ -238,9 +328,13 @@ function tryMove(scene, dx, dy, dir) {
 
   // Commit move
   facing = dir;
-  // Visual direction hint via tint (placeholder until real sprite is added)
-  const tints = { up: 0xff6b6b, down: 0xe63946, left: 0xc0392b, right: 0xff8a80 };
-  player.setFillStyle(tints[dir]);
+  // Direction: play walk animation (sprites) or tint rectangle (placeholder)
+  if (USE_SPRITES) {
+    player.anims.play(`player-${dir}`, true);
+  } else {
+    const tints = { up: 0xff6b6b, down: 0xe63946, left: 0xc0392b, right: 0xff8a80 };
+    player.setFillStyle(tints[dir]);
+  }
   playerTileX = nextCol;
   playerTileY = nextRow;
   isMoving = true;
@@ -256,6 +350,7 @@ function tryMove(scene, dx, dy, dir) {
     ease: 'Linear',
     onComplete: () => {
       isMoving = false;
+      if (USE_SPRITES) player.anims.stop(); // return to idle frame
       // Tall grass encounter check
       if (tileType === TALL_GRASS) {
         console.log('encounter check');
@@ -369,15 +464,20 @@ function update(time, delta) {
   const playerNearNpc = Math.abs(playerTileX - npcTileX) <= 1 &&
                         Math.abs(playerTileY - npcTileY) <= 1;
   if (!playerNearNpc) {
-    this._npc.setFillStyle(0x5ba4cf);
+    if (!USE_SPRITES) this._npc.setFillStyle(0x5ba4cf);
     npcMoveTimer += delta;
     if (npcMoveTimer >= NPC_MOVE_INTERVAL) {
       npcMoveTimer = 0;
       npcWaypointIndex = (npcWaypointIndex + 1) % NPC_WAYPOINTS.length;
       const wp = NPC_WAYPOINTS[npcWaypointIndex];
+      // Determine walk direction before updating tile position
+      const npcDCol = wp.col - npcTileX;
+      const npcDRow = wp.row - npcTileY;
+      const npcDir = npcDCol > 0 ? 'right' : npcDCol < 0 ? 'left' : npcDRow > 0 ? 'down' : 'up';
       npcTileX = wp.col;
       npcTileY = wp.row;
       this.tweens.killTweensOf(this._npc);
+      if (USE_SPRITES) this._npc.anims.play(`npc-${npcDir}`, true);
       if (dialogueOpen) closeDialogue(this);
       this.tweens.add({
         targets: this._npc,
@@ -389,7 +489,11 @@ function update(time, delta) {
     }
   } else {
     npcMoveTimer = 0;
-    this._npc.setFillStyle(0x7bbfdf);
+    if (USE_SPRITES) {
+      this._npc.anims.stop(); // NPC pauses mid-stride when player is near
+    } else {
+      this._npc.setFillStyle(0x7bbfdf);
+    }
   }
   // NOTE for dialogue: use this._npc.x / this._npc.y for speech bubble position
   // (npcTileX/npcTileY update immediately on waypoint advance, before tween completes)
